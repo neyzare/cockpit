@@ -33,7 +33,7 @@ const createSchema = z.object({
 }).merge(siteMonitoringSchema);
 
 /** Création d'un site : app Coolify depuis le dépôt modèle (ou rattachement d'une app existante), checks par défaut, déploiement. */
-export const createSite = defineAction({ name: "site.create", schema: createSchema }, async (input, ctx) => {
+export const createSite = defineAction({ name: "site.create", schema: createSchema, stepUp: true }, async (input, ctx) => {
   const [domain, server] = await Promise.all([
     db.domain.findUniqueOrThrow({ where: { id: input.domainId } }),
     db.server.findUniqueOrThrow({ where: { id: input.serverId } }),

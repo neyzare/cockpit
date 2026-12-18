@@ -16,7 +16,7 @@ Prérequis : Node 24, pnpm 11, Docker.
 
 ```sh
 cp .env.example .env            # puis remplir (voir commentaires) ; DRY_RUN=true
-docker compose up -d postgres   # Postgres 17 sur 127.0.0.1:5433 + rôles (docker/postgres/init.sql)
+docker compose up -d postgres   # Postgres 17 sur 127.0.0.1:5433 + rôles (docker/postgres/init.sh)
 pnpm install
 pnpm db:deploy                  # migrations (rôle propriétaire)
 pnpm cockpit:create-admin toi@example.fr   # doit figurer dans ADMIN_EMAIL_ALLOWLIST
@@ -66,47 +66,49 @@ sur son IP Tailscale uniquement, et renseigner l'URL (`http://100.x.y.z:9100/met
 
 ## Production
 
-### Réseau : Tailscale uniquement
+### Mise en route sur le serveur
 
-Sur le serveur `cockpit`, aucun port public : le pare-feu Hetzner ne laisse entrer que Tailscale (UDP 41641) et SSH si besoin.
+Serveur `cockpit` dédié (Hetzner, Docker installé). Aucun port public : le pare-feu Hetzner ne laisse entrer que
+Tailscale (UDP 41641) et SSH si besoin.
 
 ```sh
-docker compose --profile app up -d --build      # web écoute sur 127.0.0.1:3000
-tailscale serve --bg --https=443 http://127.0.0.1:3000
+# 1. Tailscale
+curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up --hostname cockpit
+
+# 2. Code et configuration
+git clone <dépôt> cockpit && cd cockpit
+cp .env.production.example .env && chmod 600 .env   # remplir (voir commentaires du fichier)
+
+# 3. Démarrage : postgres (rôles créés au 1er lancement), migrations, puis web et worker
+docker compose -f docker-compose.prod.yml up -d --build
+
+# 4. Premier compte (email présent dans ADMIN_EMAIL_ALLOWLIST, mot de passe demandé masqué)
+docker compose -f docker-compose.prod.yml run --rm admin toi@example.fr
+
+# 5. Exposition au tailnet uniquement (HTTPS, certificat géré par Tailscale)
+sudo tailscale serve --bg --https=443 http://127.0.0.1:3000
 ```
 
-L'app est alors servie sur `https://cockpit.<tailnet>.ts.net` (certificat géré par Tailscale) : c'est la valeur de
-`BETTER_AUTH_URL` et `APP_URL`. HSTS est envoyé sans `preload` (domaine `ts.net` non maîtrisé).
+L'app est servie sur `https://cockpit.<tailnet>.ts.net` : c'est la valeur de `BETTER_AUTH_URL` et `APP_URL`.
+HSTS est envoyé sans `preload` (domaine `ts.net` non maîtrisé).
+
+Mise à jour : `git pull && docker compose -f docker-compose.prod.yml up -d --build` (les migrations repassent avant le redémarrage).
 
 ### Base de données
 
-Trois rôles. À exécuter une fois en superutilisateur (mots de passe générés, stockés hors dépôt) :
+Trois rôles : `cockpit_owner` (migrations uniquement), `cockpit_web`, `cockpit_worker`. Ils sont créés au premier
+démarrage du volume par `docker/postgres/init.sh` avec les mots de passe du `.env`. Postgres n'a aucun port publié et
+vit sur un réseau Docker sans accès Internet. Les migrations appliquent les droits fins : journal d'audit en ajout seul
+(triggers, même pour le propriétaire), RLS sur les identifiants, worker sans accès aux tables d'authentification.
 
-```sql
-CREATE ROLE cockpit_owner LOGIN PASSWORD '...';
-CREATE DATABASE cockpit OWNER cockpit_owner;
-\c cockpit
-CREATE ROLE cockpit_web LOGIN PASSWORD '...';
-CREATE ROLE cockpit_worker LOGIN PASSWORD '...';
-GRANT CONNECT ON DATABASE cockpit TO cockpit_web, cockpit_worker;
-GRANT USAGE ON SCHEMA public TO cockpit_web, cockpit_worker;
-CREATE SCHEMA pgboss AUTHORIZATION cockpit_worker;
-GRANT USAGE ON SCHEMA pgboss TO cockpit_web;
-ALTER DEFAULT PRIVILEGES FOR ROLE cockpit_worker IN SCHEMA pgboss GRANT ALL ON TABLES TO cockpit_web;
-ALTER DEFAULT PRIVILEGES FOR ROLE cockpit_worker IN SCHEMA pgboss GRANT ALL ON SEQUENCES TO cockpit_web;
-ALTER DEFAULT PRIVILEGES FOR ROLE cockpit_worker IN SCHEMA pgboss GRANT EXECUTE ON FUNCTIONS TO cockpit_web;
-ALTER DEFAULT PRIVILEGES FOR ROLE cockpit_owner IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO cockpit_web, cockpit_worker;
-ALTER DEFAULT PRIVILEGES FOR ROLE cockpit_owner IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO cockpit_web, cockpit_worker;
-```
-
-Puis `MIGRATE_DATABASE_URL=... pnpm db:deploy`. Les migrations appliquent les droits fins : journal d'audit
-en ajout seul (triggers, même pour le propriétaire), RLS sur les identifiants, worker sans accès aux tables d'authentification.
+Changer un mot de passe de base après le premier démarrage : `ALTER ROLE ... PASSWORD` dans Postgres **et** dans `.env`
+(le script d'init ne repasse pas sur un volume existant).
 
 ### Sauvegardes et restauration
 
 - Snapshot Hetzner quotidien du serveur `cockpit` (activer les sauvegardes Hetzner).
 - Dump logique quotidien, chiffré, hors serveur :
-  `pg_dump -Fc -U cockpit_owner cockpit | age -r <clé publique> > cockpit-$(date +%F).dump.age`
+  `docker compose -f docker-compose.prod.yml exec -T postgres pg_dump -Fc -U cockpit_owner cockpit | age -r <clé publique> > cockpit-$(date +%F).dump.age`
 - Restauration : `age -d -i clé.txt cockpit-AAAA-MM-JJ.dump.age | pg_restore -U cockpit_owner -d cockpit --clean --if-exists`,
   puis redémarrer web et worker. Sans `ENCRYPTION_MASTER_KEY` (à conserver dans le gestionnaire de mots de passe), les
   identifiants fournisseurs restaurés sont illisibles : il faudra les ressaisir.

@@ -43,7 +43,7 @@ export async function enqueueDueChecks(deps: Deps, boss: Pick<PgBoss, "send">) {
 }
 
 export async function startScheduler(deps: Deps, connectionString: string, env: CheckEnv = defaultCheckEnv()) {
-  const boss = new PgBoss({ connectionString, schema: "pgboss", createSchema: false }) // schéma créé par le propriétaire (init.sql);
+  const boss = new PgBoss({ connectionString, schema: "pgboss", createSchema: false }) // schéma créé par le propriétaire (docker/postgres/init.sh);
   boss.on("error", (e) => {
     deps.log.error({ err: e instanceof Error ? e.message : String(e) }, "pg-boss");
     Sentry.captureException(e, { tags: { component: "pg-boss" } });

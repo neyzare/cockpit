@@ -37,7 +37,8 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: Rôles et bases (même script qu'en local)
-        run: PGPASSWORD=owner_ci_password psql -h 127.0.0.1 -p 5433 -U cockpit_owner -d cockpit -v ON_ERROR_STOP=1 -f docker/postgres/init.sql
+        run: sh docker/postgres/init.sh
+        env: { PGHOST: 127.0.0.1, PGPORT: "5433", PGPASSWORD: owner_ci_password, POSTGRES_USER: cockpit_owner, POSTGRES_DB: cockpit, WEB_DB_PASSWORD: web_dev_password, WORKER_DB_PASSWORD: worker_dev_password, CREATE_TEST_DB: "true" }
       - name: Migrations (cockpit + cockpit_test)
         run: |
           pnpm --filter @cockpit/db exec prisma migrate deploy

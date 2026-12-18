@@ -1,0 +1,81 @@
+# Production : docker compose -f docker-compose.prod.yml up -d --build
+# Toutes les valeurs viennent de .env (modèle : .env.production.example). Aucune valeur par défaut :
+# une variable manquante fait échouer le démarrage au lieu de tourner avec un mot de passe de dev.
+name: cockpit
+
+x-app: &app
+  env_file: .env
+  restart: unless-stopped
+  read_only: true
+  tmpfs: ["/tmp"]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  networks: [internal]
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cockpit_owner
+      POSTGRES_PASSWORD: ${OWNER_DB_PASSWORD:?OWNER_DB_PASSWORD manquant}
+      POSTGRES_DB: cockpit
+      WEB_DB_PASSWORD: ${WEB_DB_PASSWORD:?WEB_DB_PASSWORD manquant}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?WORKER_DB_PASSWORD manquant}
+    # aucun port publié : joignable seulement par web, worker et migrate
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cockpit_owner -d cockpit"]
+      interval: 5s
+      retries: 10
+    security_opt: ["no-new-privileges:true"]
+    networks: [internal]
+
+  # Applique les migrations (rôle propriétaire) puis s'arrête ; web et worker attendent qu'il ait réussi.
+  migrate:
+    build: { context: ., dockerfile: docker/worker.Dockerfile }
+    working_dir: /repo/packages/db
+    command: ["node_modules/.bin/prisma", "migrate", "deploy"]
+    environment:
+      MIGRATE_DATABASE_URL: postgresql://cockpit_owner:${OWNER_DB_PASSWORD}@postgres:5432/cockpit
+    depends_on: { postgres: { condition: service_healthy } }
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [internal]
+
+  web:
+    <<: *app
+    build: { context: ., dockerfile: docker/web.Dockerfile }
+    environment:
+      DATABASE_URL: postgresql://cockpit_web:${WEB_DB_PASSWORD}@postgres:5432/cockpit
+    ports: ["127.0.0.1:3000:3000"] # exposé au tailnet par `tailscale serve`, jamais en public
+    networks: [internal, egress]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  worker:
+    <<: *app
+    build: { context: ., dockerfile: docker/worker.Dockerfile }
+    environment:
+      WORKER_DATABASE_URL: postgresql://cockpit_worker:${WORKER_DB_PASSWORD}@postgres:5432/cockpit
+    networks: [internal, egress]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  # Création du premier compte : docker compose -f docker-compose.prod.yml run --rm admin toi@example.fr
+  admin:
+    profiles: ["tools"]
+    build: { context: ., dockerfile: docker/web.Dockerfile, target: build }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://cockpit_web:${WEB_DB_PASSWORD}@postgres:5432/cockpit
+    working_dir: /repo/apps/web
+    entrypoint: ["pnpm", "exec", "tsx", "--conditions=react-server", "scripts/create-admin.ts"]
+    networks: [internal]
+
+networks:
+  internal: { internal: true } # pas d'accès Internet
+  egress: {}                   # web et worker parlent à OVH, Coolify, Hetzner, etc.
+
+volumes:
+  pgdata:

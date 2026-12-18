@@ -9,7 +9,7 @@ import {
 
 describe("SSRF", () => {
   it.each(["10.1.2.3", "127.0.0.1", "169.254.169.254", "192.168.1.1", "172.16.5.4", "100.100.1.1", "0.0.0.0",
-    "::1", "fe80::1", "fd00:ec2::254", "::ffff:127.0.0.1", "::ffff:7f00:1", "not-an-ip"])("refuse %s", (ip) => {
+    "::1", "fe80::1", "fd00:ec2::254", "::ffff:127.0.0.1", "::ffff:7f00:1", "2002:7f00:1::1", "2001:0:4136:e378::1", "64:ff9b:1::a00:1", "not-an-ip"])("refuse %s", (ip) => {
     expect(isForbiddenIp(ip)).toBe(true);
   });
   it.each(["1.1.1.1", "5.75.130.10", "2a01:4f8::1"])("accepte %s", (ip) => expect(isForbiddenIp(ip)).toBe(false));
