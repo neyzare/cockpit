@@ -176,7 +176,7 @@ async function Security({ currentSessionId }: { currentSessionId: string }) {
         <table><tbody>
           {sessions.map((s) => (
             <tr key={s.id}>
-              <td><div>{s.userAgent?.slice(0, 60) ?? "?"}</div><div className="text-xs text-muted">{s.ipAddress ?? "?"} · ouverte {fmtAgo(s.createdAt)}</div></td>
+              <td><div>{s.userAgent?.slice(0, 60) ?? "?"}</div><div className="text-xs text-muted">{s.ipAddress ?? "?"}, ouverte {fmtAgo(s.createdAt)}</div></td>
               <td className="text-right">{s.id === currentSessionId ? <Badge tone="accent">actuelle</Badge> : <ActionButton action={revokeSession} input={{ id: s.id }} variant="ghost">Révoquer</ActionButton>}</td>
             </tr>
           ))}

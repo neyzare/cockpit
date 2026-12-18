@@ -42,10 +42,10 @@ export function CommandPalette() {
 
   return (
     <>
-      <button onClick={() => ref.current?.showModal()} className="w-full rounded-md border border-line px-2.5 py-1.5 text-left text-muted hover:bg-panel-2">
-        Rechercher… <kbd className="float-right text-xs">⌘K</kbd>
+      <button onClick={() => ref.current?.showModal()} className="flex w-full items-center justify-between rounded-lg border border-tint/10 bg-tint/[0.03] px-3 py-1.5 text-left text-[13px] text-muted transition-colors hover:border-tint/20 hover:text-fg">
+        Rechercher <kbd className="rounded-md border border-tint/10 bg-tint/5 px-1.5 font-sans text-[11px]">⌘K</kbd>
       </button>
-      <dialog ref={ref} aria-label="Recherche globale" className="m-auto mt-24 w-full max-w-lg rounded-lg border border-line bg-panel p-0 text-fg">
+      <dialog ref={ref} aria-label="Recherche globale" className="m-auto mt-24 w-full max-w-lg rounded-2xl bg-panel/95 p-0 text-fg backdrop-blur-xl">
         <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Client, domaine, site…" aria-label="Rechercher"
           role="combobox" aria-expanded={hits.length > 0} aria-controls="search-results" aria-activedescendant={hits[active] ? `hit-${active}` : undefined}
           onKeyDown={(e) => {
@@ -53,13 +53,13 @@ export function CommandPalette() {
             if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
             if (e.key === "Enter") go(hits[active]);
           }}
-          className="w-full border-b border-line bg-transparent px-4 py-3 outline-none" />
+          className="w-full border-b border-tint/8 bg-transparent px-5 py-4 text-base outline-none placeholder:text-muted/60" />
         <ul id="search-results" role="listbox" className="max-h-80 overflow-auto p-1">
           {hits.map((h, i) => (
             <li key={h.href} id={`hit-${i}`} role="option" aria-selected={i === active}
               onMouseEnter={() => setActive(i)} onClick={() => go(h)}
-              className={`flex cursor-pointer justify-between rounded px-3 py-2 ${i === active ? "bg-panel-2" : ""}`}>
-              <span>{h.label}</span><span className="text-xs text-muted">{h.kind}</span>
+              className={`flex cursor-pointer justify-between rounded-lg px-3 py-2 ${i === active ? "bg-accent/15 text-fg" : ""}`}>
+              <span>{h.label}</span><span className={`text-xs ${i === active ? "text-accent" : "text-muted"}`}>{h.kind}</span>
             </li>
           ))}
           {q.trim().length >= 2 && hits.length === 0 && <li className="px-3 py-2 text-muted">Aucun résultat</li>}

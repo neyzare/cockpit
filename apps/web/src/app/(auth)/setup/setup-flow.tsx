@@ -14,8 +14,8 @@ export function SetupFlow({ totpEnabled }: { totpEnabled: boolean }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">Sécuriser le compte</h1>
-      <ol className="flex gap-3 text-xs text-muted">
+      <h1 className="display text-gradient text-2xl">Sécuriser le compte</h1>
+      <ol className="flex gap-2 text-[13px] text-muted [&>li]:rounded-full [&>li]:border [&>li]:border-line [&>li]:px-2.5 [&>li]:py-0.5">
         <li className={step === "password" || step === "verify" ? "text-fg" : ""}>1. TOTP</li>
         <li className={step === "codes" ? "text-fg" : ""}>2. Codes de secours</li>
         <li className={step === "passkey" ? "text-fg" : ""}>3. Passkey</li>

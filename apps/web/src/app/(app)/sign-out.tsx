@@ -4,5 +4,5 @@ import { authClient } from "@/lib/auth-client";
 
 export function SignOut() {
   const router = useRouter();
-  return <button className="text-left underline" onClick={async () => { await authClient.signOut(); router.replace("/login"); }}>Se déconnecter</button>;
+  return <button className="shrink-0 rounded-md px-1.5 py-0.5 text-muted hover:bg-tint/[0.06] hover:text-fg" onClick={async () => { await authClient.signOut(); router.replace("/login"); }}>Sortir</button>;
 }

@@ -31,7 +31,7 @@ export function CredentialForm({ provider, usage }: { provider: Provider; usage:
           const secret = Object.fromEntries(fields.map((k) => [k, String(f.get(k) ?? "")]));
           void run({ provider, usage, label: String(f.get("label")), secret });
         }}>
-          <h2 className="font-semibold">{provider} · {usage === "READ" ? "lecture (worker)" : "écriture (interface)"}</h2>
+          <h2 className="font-semibold">{provider}, {usage === "READ" ? "lecture (worker)" : "écriture (interface)"}</h2>
           <p className="text-xs text-muted">Les valeurs actuelles ne sont jamais réaffichées : tout ressaisir remplace l&apos;identifiant. Passkey demandée.</p>
           <Field label="Libellé" name="label" defaultValue={`${provider} ${usage.toLowerCase()}`} required />
           {fields.map((k) => <Field key={k} label={k} name={k} type={SECRET_FIELDS.test(k) ? "password" : "text"} autoComplete="off" hint={HINTS[k]} />)}

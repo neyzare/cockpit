@@ -61,8 +61,8 @@ export function LoginForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Button variant="primary" className="justify-center py-2.5" onClick={() => void passkey()} disabled={pending}>Se connecter avec une passkey</Button>
-      <details className="rounded-md border border-line p-3">
+      <Button variant="primary" className="py-3 text-base" onClick={() => void passkey()} disabled={pending}>Se connecter avec une passkey</Button>
+      <details className="rounded-xl border border-line/70 bg-panel/50 px-4 py-3">
         <summary className="cursor-pointer text-muted">Secours : mot de passe + TOTP</summary>
         <form className="mt-3 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void password(e.currentTarget); }}>
           <Field label="Email" name="email" type="email" autoComplete="username" required />

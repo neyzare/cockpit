@@ -23,7 +23,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
   const m = s.metrics[0];
   return (
     <>
-      <PageHeader title={s.name} subtitle={`${s.serverType} · ${s.location} · synchro ${fmtAgo(s.lastSyncAt)}`} actions={
+      <PageHeader title={s.name} subtitle={`${s.serverType} à ${s.location}, synchronisé ${fmtAgo(s.lastSyncAt)}`} actions={
         <DangerConfirm action={rebootServer} input={{ id }} expected={s.name} label="Redémarrer"
           description={<p>Redémarrage doux du serveur. Tous les sites hébergés ({s.sites.length}) seront indisponibles quelques minutes.</p>} />
       } />
@@ -50,7 +50,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
           {s.sites.length === 0 ? <Empty>Aucun.</Empty> : s.sites.map((x) => <div key={x.id} className="flex items-center gap-2 py-1"><StatusDot status={x.status} /><Link className="text-accent" href={`/sites/${x.id}`}>{x.name}</Link><span className="text-muted">{x.client.legalName}</span></div>)}
         </Card>
         <Card title="Incidents">
-          {s.incidents.length === 0 ? <Empty>Aucun.</Empty> : s.incidents.map((i) => <div key={i.id} className="py-1">{fmtDateTime(i.startedAt)} · {i.title} {i.resolvedAt ? "" : <Badge tone="crit">en cours</Badge>}</div>)}
+          {s.incidents.length === 0 ? <Empty>Aucun.</Empty> : s.incidents.map((i) => <div key={i.id} className="py-1">{fmtDateTime(i.startedAt)}, {i.title} {i.resolvedAt ? "" : <Badge tone="crit">en cours</Badge>}</div>)}
         </Card>
       </div>
     </>

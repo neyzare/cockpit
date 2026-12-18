@@ -25,7 +25,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
 
   return (
     <>
-      <PageHeader title={client.legalName} subtitle={[client.legalForm, client.siren && `SIREN ${client.siren}`, client.city].filter(Boolean).join(" · ")} />
+      <PageHeader title={client.legalName} subtitle={[client.legalForm, client.siren && `SIREN ${client.siren}`, client.city].filter(Boolean).join(", ")} />
       <nav aria-label="Onglets" className="mb-4 flex gap-1 border-b border-line">
         {TABS.map(([key, label]) => (
           <Link key={key} href={`?tab=${key}`} aria-current={tab === key ? "page" : undefined}

@@ -14,7 +14,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const qs = (extra: Record<string, string | number>) => new URLSearchParams({ ...Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])), ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, String(v)])) }).toString();
   return (
     <>
-      <PageHeader title="Journal d'audit" subtitle={`${total} entrée(s) · ajout seul, aucune modification possible`} actions={<ButtonLink href={`/api/audit/export?${qs({})}`}>Exporter en CSV</ButtonLink>} />
+      <PageHeader title="Journal d'audit" subtitle={`${total} entrée(s). Ajout seul : rien ne peut être modifié ni effacé.`} actions={<ButtonLink href={`/api/audit/export?${qs({})}`}>Exporter en CSV</ButtonLink>} />
       <Card>
         <form className="mb-3 flex flex-wrap items-end gap-2">
           <input name="action" defaultValue={f.action} placeholder="Action (préfixe, ex. domain.)" aria-label="Action" className="rounded-md border border-line bg-bg px-2.5 py-1.5" />

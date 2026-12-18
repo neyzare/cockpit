@@ -14,7 +14,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const limit = await getSetting("spendLimitCents");
   return (
     <>
-      <PageHeader title="Rechercher et acheter un domaine" subtitle={`Plafond mensuel : ${(limit / 100).toFixed(2)} € · ${env.DRY_RUN ? "mode dry-run (aucun paiement)" : "achats RÉELS"}`} />
+      <PageHeader title="Rechercher et acheter un domaine" subtitle={`Plafond mensuel : ${(limit / 100).toFixed(2)} €. ${env.DRY_RUN ? "mode dry-run (aucun paiement)" : "achats RÉELS"}`} />
       <Card><DomainPurchase clients={clients} defaultClientId={clientId} /></Card>
     </>
   );

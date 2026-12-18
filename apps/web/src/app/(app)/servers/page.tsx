@@ -33,7 +33,7 @@ export default async function ServersPage() {
                     <td><StatusDot status={s.incidents.length ? "CRIT" : s.status === "running" ? "OK" : "WARN"} /></td>
                     <td><Link className="text-accent hover:underline" href={`/servers/${s.id}`}>{s.name}</Link><div className="text-xs text-muted">{s.status}</div></td>
                     <td>{role ? <Badge tone={role[1]}>{role[0]}</Badge> : <Badge tone="warn">non étiqueté</Badge>}</td>
-                    <td>{s.serverType} · {s.location}</td>
+                    <td>{s.serverType}, {s.location}</td>
                     <td className="font-mono text-xs">{s.ipv4}</td>
                     <td className="tabular-nums">{m?.cpuPct != null ? `${Math.round(m.cpuPct)} %` : "-"}</td>
                     <td className="tabular-nums">{m?.ramPct != null ? `${Math.round(m.ramPct)} %` : "-"}</td>
