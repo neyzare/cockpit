@@ -1,0 +1,580 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────── Better Auth (forme attendue par les plugins passkey et twoFactor) ─────────────
+
+model User {
+  id               String      @id
+  name             String
+  email            String      @unique
+  emailVerified    Boolean     @default(false)
+  image            String?
+  twoFactorEnabled Boolean?    @default(false)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  sessions         Session[]
+  accounts         Account[]
+  passkeys         Passkey[]
+  twoFactors       TwoFactor[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model Passkey {
+  id           String    @id
+  name         String?
+  publicKey    String
+  credentialID String    @unique
+  counter      Int
+  deviceType   String
+  backedUp     Boolean
+  transports   String?
+  aaguid       String?
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime? @default(now())
+
+  @@index([userId])
+  @@map("passkey")
+}
+
+model TwoFactor {
+  id          String @id
+  secret      String
+  backupCodes String
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
+
+  @@index([userId])
+  @@index([secret])
+  @@map("twoFactor")
+}
+
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}
+
+// ───────────── Métier ─────────────
+
+enum ClientStatus {
+  PROSPECT
+  ACTIVE
+  SUSPENDED
+  TERMINATED
+}
+
+enum EmailProvider {
+  NONE
+  OVH
+  ZOHO
+  GOOGLE
+}
+
+model Client {
+  id            String        @id @default(uuid(7))
+  legalName     String
+  siren         String?       @unique @db.Char(9)
+  siret         String?       @db.Char(14)
+  legalForm     String?       // SARL, SAS, EI... (exigé par OVH pour le titulaire d'un .fr)
+  contactFirstName String
+  contactLastName  String
+  contactEmail  String
+  contactPhone  String?
+  addressLine   String
+  postalCode    String
+  city          String
+  country       String        @default("FR") @db.Char(2)
+  notes         String?
+  status        ClientStatus  @default(PROSPECT)
+  emailProvider EmailProvider @default(NONE)
+  ovhContactId  String?       // contact titulaire côté OVH (le client, jamais moi)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  subscription Subscription?
+  domains      Domain[]
+  sites        Site[]
+  orders       DomainOrder[]
+  reports      MonthlyReport[]
+}
+
+model Subscription {
+  id                    String    @id @default(uuid(7))
+  clientId              String    @unique
+  client                Client    @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  plan                  String
+  monthlyPriceCents     Int
+  startedAt             DateTime
+  endedAt               DateTime?
+  contractSignedAt      DateTime?
+  commitmentMonths      Int       @default(12)
+  reversibilityClause   Boolean   @default(true)
+  gdprProcessorAddendum Boolean   @default(false)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+}
+
+enum ServerRole {
+  CLIENTS
+  PERSO
+  COCKPIT
+}
+
+model Server {
+  id                String      @id @default(uuid(7))
+  provider          String      @default("hetzner")
+  externalId        String
+  name              String
+  role              ServerRole? // null = non étiqueté
+  ipv4              String?
+  ipv6              String?
+  serverType        String
+  location          String
+  status            String
+  monthlyCostCents  Int         @default(0)
+  coolifyServerUuid String?     @unique
+  metricsUrl        String?     // node_exporter joignable via le tailnet (RAM, disque)
+  backupsEnabled    Boolean     @default(false)
+  lastBackupAt      DateTime?
+  lastSnapshotAt    DateTime?
+  lastSyncAt        DateTime?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  sites     Site[]
+  metrics   ServerMetric[]
+  incidents Incident[]
+
+  @@unique([provider, externalId])
+}
+
+model ServerMetric {
+  id         BigInt   @id @default(autoincrement())
+  serverId   String
+  server     Server   @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  cpuPct     Float?
+  ramPct     Float?
+  diskPct    Float?
+  measuredAt DateTime @default(now())
+
+  @@index([serverId, measuredAt])
+}
+
+enum Registrar {
+  OVH
+  OTHER
+}
+
+model Domain {
+  id              String    @id @default(uuid(7))
+  name            String    @unique
+  clientId        String?
+  client          Client?   @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  registrar       Registrar
+  ownerContactId  String?
+  expiresAt       DateTime?
+  autoRenew       Boolean   @default(true)
+  dnssec          Boolean   @default(false)
+  transferLock    Boolean   @default(true)
+  renewPriceCents Int?
+  lastSyncAt      DateTime?
+  rdapCheckedAt   DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  records DnsRecord[]
+  sites   Site[]
+
+  @@index([clientId])
+  @@index([expiresAt])
+}
+
+enum DnsRecordType {
+  A
+  AAAA
+  CNAME
+  MX
+  TXT
+  CAA
+  NS
+  SRV
+}
+
+model DnsRecord {
+  id         String        @id @default(uuid(7))
+  domainId   String
+  domain     Domain        @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  externalId BigInt
+  subdomain  String        @default("")
+  type       DnsRecordType
+  target     String
+  ttl        Int?
+  syncedAt   DateTime      @default(now())
+
+  @@unique([domainId, externalId])
+  @@index([domainId])
+}
+
+enum DomainOrderStatus {
+  DRAFT
+  SUBMITTED
+  PAID
+  FAILED
+  CANCELLED
+}
+
+model DomainOrder {
+  id              String            @id @default(uuid(7))
+  idempotencyKey  String            @unique
+  domainName      String
+  clientId        String
+  client          Client            @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  durationYears   Int               @default(1)
+  priceCents      Int
+  renewPriceCents Int
+  status          DomainOrderStatus @default(DRAFT)
+  dryRun          Boolean
+  ovhCartId       String?
+  ovhOrderId      String?
+  error           String?
+  createdById     String
+  createdAt       DateTime          @default(now())
+  submittedAt     DateTime?
+
+  @@index([clientId])
+  @@index([status, submittedAt])
+}
+
+enum HealthStatus {
+  OK
+  WARN
+  CRIT
+  UNKNOWN
+}
+
+model Site {
+  id             String       @id @default(uuid(7))
+  name           String
+  clientId       String
+  client         Client       @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  domainId       String
+  domain         Domain       @relation(fields: [domainId], references: [id], onDelete: Restrict)
+  serverId       String
+  server         Server       @relation(fields: [serverId], references: [id], onDelete: Restrict)
+  coolifyAppUuid String?      @unique
+  repoUrl        String?
+  branch         String       @default("main")
+  expectedIpv4   String?
+  expectedIpv6   String?
+  keyword        String?
+  hasContactForm Boolean      @default(false)
+  nextVersion    String?
+  status         HealthStatus @default(UNKNOWN)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  deployments Deployment[]
+  checks      Check[]
+  incidents   Incident[]
+  maintenance MaintenanceWindow[]
+
+  @@index([clientId])
+  @@index([domainId])
+  @@index([serverId])
+}
+
+enum DeploymentStatus {
+  QUEUED
+  IN_PROGRESS
+  FINISHED
+  FAILED
+  CANCELLED
+}
+
+model Deployment {
+  id          String           @id @default(uuid(7))
+  siteId      String
+  site        Site             @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  coolifyUuid String           @unique
+  status      DeploymentStatus
+  commitSha   String?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+
+  @@index([siteId, startedAt])
+}
+
+enum CheckType {
+  HTTP
+  KEYWORD
+  TLS
+  DNS
+  DOMAIN_EXPIRY
+  SECURITY_HEADERS
+  LIGHTHOUSE
+  REDIRECTS
+  LEGAL_NOTICE
+  EMAIL_DNS
+  NEXT_VERSION
+}
+
+model Check {
+  id                  String       @id @default(uuid(7))
+  siteId              String
+  site                Site         @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  type                CheckType
+  config              Json         @default("{}")
+  intervalSeconds     Int
+  enabled             Boolean      @default(true)
+  status              HealthStatus @default(UNKNOWN)
+  consecutiveFailures Int          @default(0)
+  lastRunAt           DateTime?
+  lastMessage         String?
+
+  results    CheckResult[]
+  aggregates CheckAggregate[]
+  incidents  Incident[]
+
+  @@unique([siteId, type])
+  @@index([enabled, lastRunAt])
+}
+
+model CheckResult {
+  id        BigInt       @id @default(autoincrement())
+  checkId   String
+  check     Check        @relation(fields: [checkId], references: [id], onDelete: Cascade)
+  siteId    String
+  status    HealthStatus
+  latencyMs Int?
+  details   Json?
+  checkedAt DateTime     @default(now())
+
+  @@index([siteId, checkedAt])
+  @@index([checkId, checkedAt])
+}
+
+enum AggregatePeriod {
+  HOUR
+  DAY
+}
+
+model CheckAggregate {
+  id           BigInt          @id @default(autoincrement())
+  checkId      String
+  check        Check           @relation(fields: [checkId], references: [id], onDelete: Cascade)
+  period       AggregatePeriod
+  bucketStart  DateTime
+  okCount      Int
+  totalCount   Int
+  avgLatencyMs Int?
+
+  @@unique([checkId, period, bucketStart])
+}
+
+enum Severity {
+  WARNING
+  CRITICAL
+}
+
+model Incident {
+  id             String    @id @default(uuid(7))
+  siteId         String?
+  site           Site?     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  serverId       String?
+  server         Server?   @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  checkId        String?
+  check          Check?    @relation(fields: [checkId], references: [id], onDelete: SetNull)
+  kind           String
+  severity       Severity
+  title          String
+  startedAt      DateTime  @default(now())
+  resolvedAt     DateTime?
+  acknowledgedAt DateTime?
+  notifiedAt     DateTime?
+  remindedAt     DateTime?
+
+  @@index([siteId, startedAt])
+  @@index([serverId])
+  @@index([checkId])
+  @@index([resolvedAt])
+}
+
+enum AlertChannelType {
+  EMAIL
+  NTFY
+  TELEGRAM
+  WEBHOOK
+}
+
+enum AlertMode {
+  IMMEDIATE
+  DIGEST
+}
+
+model AlertChannel {
+  id           String              @id @default(uuid(7))
+  type         AlertChannelType
+  name         String
+  config       Json
+  credentialId String?
+  credential   ProviderCredential? @relation(fields: [credentialId], references: [id], onDelete: SetNull)
+  enabled      Boolean             @default(true)
+  rules        AlertRule[]
+
+  @@index([credentialId])
+}
+
+model AlertRule {
+  id        String       @id @default(uuid(7))
+  severity  Severity
+  mode      AlertMode
+  channelId String
+  channel   AlertChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([severity, channelId])
+  @@index([channelId])
+}
+
+model MaintenanceWindow {
+  id       String   @id @default(uuid(7))
+  siteId   String?
+  site     Site?    @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  startsAt DateTime
+  endsAt   DateTime
+  reason   String?
+
+  @@index([siteId, startsAt])
+}
+
+enum CredentialUsage {
+  READ
+  WRITE
+}
+
+model ProviderCredential {
+  id           String          @id @default(uuid(7))
+  provider     String
+  usage        CredentialUsage
+  label        String
+  ciphertext   Bytes
+  iv           Bytes
+  authTag      Bytes
+  wrappedDek   Bytes
+  dekIv        Bytes
+  dekAuthTag   Bytes
+  keyVersion   Int
+  scopes       String[]
+  lastTestedAt DateTime?
+  lastTestOk   Boolean?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  alertChannels AlertChannel[]
+
+  @@unique([provider, usage])
+}
+
+enum AuditResult {
+  SUCCESS
+  FAILURE
+  DENIED
+}
+
+model AuditLog {
+  id         BigInt      @id @default(autoincrement())
+  at         DateTime    @default(now())
+  actorId    String?
+  action     String
+  targetType String?
+  targetId   String?
+  ip         String?
+  userAgent  String?
+  before     Json?
+  after      Json?
+  result     AuditResult
+  requestId  String?
+
+  @@index([at])
+  @@index([action, at])
+  @@index([targetType, targetId])
+}
+
+model MonthlyReport {
+  id       String    @id @default(uuid(7))
+  clientId String
+  client   Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  month    DateTime  @db.Date
+  summary  Json
+  sentAt   DateTime?
+  sentTo   String?
+
+  @@unique([clientId, month])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Chaîne d'approvisionnement (OWASP A03)
+minimumReleaseAge: 4320 # minutes : pas de version publiée depuis moins de 3 jours
+allowBuilds: # scripts d'installation autorisés, tout le reste est bloqué
+  '@prisma/engines': true
+  prisma: true
+  esbuild: true
+  sharp: true
+  '@nestjs/core': false

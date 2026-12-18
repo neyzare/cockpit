@@ -1,0 +1,16 @@
+{
+  "extends": "@cockpit/config/tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "allowJs": false,
+    "verbatimModuleSyntax": false,
+    "types": ["node"],
+    "plugins": [{ "name": "next" }],
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["next-env.d.ts", "src", "scripts", "tests", "next.config.ts", ".next/types/**/*.ts", "playwright.config.ts"],
+  "exclude": ["node_modules"]
+}

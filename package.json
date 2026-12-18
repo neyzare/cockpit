@@ -1,0 +1,28 @@
+{
+  "name": "cockpit",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.18.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @cockpit/web --filter @cockpit/worker dev",
+    "build": "pnpm -r build",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "test:e2e": "pnpm --filter @cockpit/web test:e2e",
+    "db:migrate": "pnpm --filter @cockpit/db migrate:dev",
+    "db:deploy": "pnpm --filter @cockpit/db migrate:deploy",
+    "cockpit:create-admin": "pnpm --filter @cockpit/web create-admin",
+    "cockpit:rotate-key": "pnpm --filter @cockpit/db rotate-key"
+  },
+  "devDependencies": {
+    "@cockpit/config": "workspace:*",
+    "@types/node": "^24.19.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.17.0",
+    "prettier": "^3.4.2",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,45 @@
+# Développement local : Postgres 17 + mailpit. web et worker tournent via `pnpm dev`.
+# Profil "app" pour lancer aussi les images de production : docker compose --profile app up --build
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: cockpit_owner
+      POSTGRES_PASSWORD: owner_dev_password
+      POSTGRES_DB: cockpit
+    ports: ["127.0.0.1:5433:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cockpit_owner -d cockpit"]
+      interval: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
+
+  web:
+    profiles: ["app"]
+    build: { context: ., dockerfile: docker/web.Dockerfile }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://cockpit_web:web_dev_password@postgres:5432/cockpit
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: { postgres: { condition: service_healthy } }
+    read_only: true
+    tmpfs: ["/tmp"]
+
+  worker:
+    profiles: ["app"]
+    build: { context: ., dockerfile: docker/worker.Dockerfile }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://cockpit_worker:worker_dev_password@postgres:5432/cockpit
+    depends_on: { postgres: { condition: service_healthy } }
+    read_only: true
+    tmpfs: ["/tmp"]
+
+volumes:
+  pgdata:

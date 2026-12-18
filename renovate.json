@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":pinDevDependencies"],
+  "timezone": "Europe/Paris",
+  "schedule": ["before 7am on monday"],
+  "minimumReleaseAge": "3 days",
+  "vulnerabilityAlerts": { "enabled": true, "schedule": ["at any time"], "minimumReleaseAge": null, "labels": ["security"] },
+  "packageRules": [
+    {
+      "description": "Correctifs de sécurité Next.js et Better Auth : immédiats, hors planning",
+      "matchPackageNames": ["next", "better-auth", "@better-auth/*"],
+      "matchUpdateTypes": ["patch"],
+      "schedule": ["at any time"],
+      "minimumReleaseAge": null,
+      "labels": ["security"]
+    },
+    { "description": "Prisma 8 (RC) : attendre une décision manuelle", "matchPackageNames": ["prisma", "@prisma/*"], "allowedVersions": "<8" },
+    { "description": "typescript-eslint impose TypeScript < 6.1", "matchPackageNames": ["typescript"], "allowedVersions": "<6.1" },
+    { "matchDepTypes": ["devDependencies"], "matchUpdateTypes": ["minor", "patch"], "groupName": "outillage de dev" }
+  ]
+}

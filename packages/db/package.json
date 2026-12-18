@@ -1,0 +1,31 @@
+{
+  "name": "@cockpit/db",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/generated/client.ts",
+    "./enums": "./src/generated/enums.ts"
+  },
+  "scripts": {
+    "generate": "prisma generate",
+    "postinstall": "prisma generate",
+    "migrate:dev": "prisma migrate dev",
+    "migrate:deploy": "prisma migrate deploy",
+    "rotate-key": "tsx --env-file=../../.env src/scripts/rotate-key.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@cockpit/crypto": "workspace:*",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "^8.23.1",
+    "@cockpit/core": "workspace:*",
+    "@cockpit/integrations": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.0",
+    "prisma": "7.10.1",
+    "tsx": "^4.23.16"
+  }
+}
