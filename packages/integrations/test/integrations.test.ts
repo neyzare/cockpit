@@ -2,7 +2,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
-  CircuitBreaker, HttpClient, IntegrationError, createCoolifyClient, createGithubClient, createHetznerClient,
+  CircuitBreaker, HttpClient, IntegrationError, createCoolifyClient, createTelegram, createGithubClient, createHetznerClient,
   createOvhClient, createPageSpeedClient, createRdapClient, createWebhook, mapDeploymentStatus, parseNodeExporter,
   sign, verify,
 } from "../src/index.ts";
@@ -21,6 +21,16 @@ describe("HttpClient", () => {
   it("valide la réponse", async () => {
     server.use(http.get("https://api.test/x", () => HttpResponse.json({ ok: true })));
     await expect(client().request("x", { schema })).resolves.toEqual({ ok: true });
+  });
+
+  it("n'expose ni le jeton du chemin de base ni la query dans l'erreur", async () => {
+    server.use(http.post("https://api.telegram.org/botSECRET123:abc/sendMessage", () => new HttpResponse(null, { status: 401 })));
+    const e = await createTelegram({ botToken: "SECRET123:abc", chatId: "1", sleep }).send({ title: "t", body: "b", severity: "INFO" }).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(IntegrationError);
+    expect((e as Error).message).not.toContain("SECRET123");
+    server.use(http.get("https://api.test/y", () => new HttpResponse(null, { status: 403 })));
+    const e2 = await client().request("y?key=CLE", { schema }).catch((x: unknown) => x);
+    expect((e2 as Error).message).not.toContain("CLE");
   });
 
   it("refuse une réponse invalide", async () => {

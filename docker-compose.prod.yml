@@ -1,10 +1,27 @@
 # Production : docker compose -f docker-compose.prod.yml up -d --build
-# Toutes les valeurs viennent de .env (modèle : .env.production.example). Aucune valeur par défaut :
-# une variable manquante fait échouer le démarrage au lieu de tourner avec un mot de passe de dev.
+# Les valeurs viennent de .env (modèle : .env.production.example), lu par Compose pour l'interpolation.
+# Aucun conteneur ne reçoit le .env entier : chacun n'a que ce dont il a besoin (le mot de passe
+# propriétaire de la base ne quitte jamais postgres et migrate). Variable obligatoire manquante = refus de démarrer.
 name: cockpit
 
+x-common-env: &common-env
+  ENCRYPTION_MASTER_KEY: ${ENCRYPTION_MASTER_KEY:?ENCRYPTION_MASTER_KEY manquante}
+  ENCRYPTION_KEY_VERSION: ${ENCRYPTION_KEY_VERSION:-1}
+  ENCRYPTION_PREVIOUS_KEYS: ${ENCRYPTION_PREVIOUS_KEYS:-}
+  SENTRY_DSN: ${SENTRY_DSN:-}
+  SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+x-web-env: &web-env
+  <<: *common-env
+  DATABASE_URL: postgresql://cockpit_web:${WEB_DB_PASSWORD:?WEB_DB_PASSWORD manquant}@postgres:5432/cockpit
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET manquant}
+  BETTER_AUTH_URL: ${BETTER_AUTH_URL:?BETTER_AUTH_URL manquante}
+  ADMIN_EMAIL_ALLOWLIST: ${ADMIN_EMAIL_ALLOWLIST:?ADMIN_EMAIL_ALLOWLIST manquante}
+  DRY_RUN: ${DRY_RUN:-true}
+  MONTHLY_SPEND_LIMIT_CENTS: ${MONTHLY_SPEND_LIMIT_CENTS:-10000}
+
 x-app: &app
-  env_file: .env
   restart: unless-stopped
   read_only: true
   tmpfs: ["/tmp"]
@@ -35,7 +52,7 @@ services:
 
   # Applique les migrations (rôle propriétaire) puis s'arrête ; web et worker attendent qu'il ait réussi.
   migrate:
-    build: { context: ., dockerfile: docker/worker.Dockerfile }
+    build: { context: ., dockerfile: docker/worker.Dockerfile, target: build } # seule étape avec la CLI prisma
     working_dir: /repo/packages/db
     command: ["node_modules/.bin/prisma", "migrate", "deploy"]
     environment:
@@ -48,8 +65,7 @@ services:
   web:
     <<: *app
     build: { context: ., dockerfile: docker/web.Dockerfile }
-    environment:
-      DATABASE_URL: postgresql://cockpit_web:${WEB_DB_PASSWORD}@postgres:5432/cockpit
+    environment: *web-env
     ports: ["127.0.0.1:3000:3000"] # exposé au tailnet par `tailscale serve`, jamais en public
     networks: [internal, egress]
     depends_on: { migrate: { condition: service_completed_successfully } }
@@ -58,7 +74,10 @@ services:
     <<: *app
     build: { context: ., dockerfile: docker/worker.Dockerfile }
     environment:
-      WORKER_DATABASE_URL: postgresql://cockpit_worker:${WORKER_DB_PASSWORD}@postgres:5432/cockpit
+      <<: *common-env
+      WORKER_DATABASE_URL: postgresql://cockpit_worker:${WORKER_DB_PASSWORD:?WORKER_DB_PASSWORD manquant}@postgres:5432/cockpit
+      APP_URL: ${APP_URL:-}
+      HEARTBEAT_URL: ${HEARTBEAT_URL:-}
     networks: [internal, egress]
     depends_on: { migrate: { condition: service_completed_successfully } }
 
@@ -66,9 +85,7 @@ services:
   admin:
     profiles: ["tools"]
     build: { context: ., dockerfile: docker/web.Dockerfile, target: build }
-    env_file: .env
-    environment:
-      DATABASE_URL: postgresql://cockpit_web:${WEB_DB_PASSWORD}@postgres:5432/cockpit
+    environment: *web-env
     working_dir: /repo/apps/web
     entrypoint: ["pnpm", "exec", "tsx", "--conditions=react-server", "scripts/create-admin.ts"]
     networks: [internal]

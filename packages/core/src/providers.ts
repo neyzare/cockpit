@@ -5,7 +5,12 @@ import { z } from "zod";
  * READ = utilisable par le worker (lecture seule côté infra, ou envoi d'alertes), WRITE = interface uniquement.
  */
 const httpsUrl = z.url({ protocol: /^https$/ });
-const anyUrl = z.url({ protocol: /^https?$/ });
+/** http:// toléré uniquement vers le tailnet (trafic chiffré par WireGuard) : sinon les jetons partiraient en clair. */
+const TAILNET_HOST = /^(100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}|[a-z0-9-]+\.[a-z0-9-]+\.ts\.net)$/;
+const anyUrl = z.url({ protocol: /^https?$/ }).refine((u) => {
+  const url = new URL(u);
+  return url.protocol === "https:" || TAILNET_HOST.test(url.hostname);
+}, "https:// requis (http:// accepté seulement pour une adresse du tailnet)");
 
 export const providerSecretSchemas = {
   ovh: z.object({ clientId: z.string().min(1), clientSecret: z.string().min(1) }),

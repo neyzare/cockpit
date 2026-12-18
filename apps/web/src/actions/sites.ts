@@ -115,7 +115,7 @@ export const updateSiteMonitoring = defineAction({ name: "site.monitoring", sche
   return { siteId };
 });
 
-export const toggleCheck = defineAction({ name: "check.toggle", schema: z.object({ checkId: idSchema, enabled: z.boolean() }) }, async ({ checkId, enabled }, ctx) => {
+export const toggleCheck = defineAction({ name: "check.toggle", schema: z.object({ checkId: idSchema, enabled: z.boolean() }), stepUp: true }, async ({ checkId, enabled }, ctx) => {
   const c = await db.check.update({ where: { id: checkId }, data: { enabled } });
   ctx.audit = { targetType: "site", targetId: c.siteId, after: { check: c.type, enabled } };
   return { ok: true };

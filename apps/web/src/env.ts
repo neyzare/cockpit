@@ -15,7 +15,7 @@ const schema = z.object({
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug"]).default("info"),
 });
 
-const parsed = schema.safeParse(process.env);
+const parsed = schema.refine((e) => e.NODE_ENV !== "production" || e.BETTER_AUTH_URL.startsWith("https://") || e.BETTER_AUTH_URL.startsWith("http://localhost"), { path: ["BETTER_AUTH_URL"] }).safeParse(process.env);
 if (!parsed.success) {
   // noms des variables seulement, jamais leurs valeurs
   throw new Error(`Configuration invalide : ${parsed.error.issues.map((i) => i.path.join(".")).join(", ")}`);

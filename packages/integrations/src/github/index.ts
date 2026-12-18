@@ -21,7 +21,7 @@ export function createGithubClient(o: { token: string; fetch?: typeof fetch; sle
     /** repoUrl : https://github.com/owner/repo(.git) */
     async nextVersion(repoUrl: string, branch: string): Promise<string | null> {
       const m = /github\.com[/:]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(repoUrl);
-      if (!m) return null;
+      if (!m?.[1] || !m[2] || /^\.+$/.test(m[1]) || /^\.+$/.test(m[2])) return null;
       for (const file of ["pnpm-lock.yaml", "package-lock.json", "package.json"]) {
         try {
           const text = await gh.request(`repos/${m[1]}/${m[2]}/contents/${file}`, { query: { ref: branch }, schema: z.string(), raw: true, accept: "application/vnd.github.raw+json" });

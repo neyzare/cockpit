@@ -64,7 +64,7 @@ export const saveBrand = defineAction({ name: "settings.brand", schema: brandSch
 });
 
 /** Seuils d'alerte : pris en compte par le worker au prochain check (relus à chaque exécution). */
-export const saveThresholds = defineAction({ name: "settings.thresholds", schema: thresholdsSchema }, async (t, ctx) => {
+export const saveThresholds = defineAction({ name: "settings.thresholds", schema: thresholdsSchema, stepUp: true }, async (t, ctx) => {
   const before = await loadThresholds(db);
   await db.setting.upsert({ where: { key: "thresholds" }, create: { key: "thresholds", value: t }, update: { value: t } });
   ctx.audit = { targetType: "setting", targetId: "thresholds", before, after: t };
@@ -81,7 +81,7 @@ const channelSchema = z.object({
 });
 
 /** Canal + règles : critique -> immédiat, avertissement -> digest de 8 h (par défaut). */
-export const saveAlertChannel = defineAction({ name: "alert.channel.save", schema: channelSchema }, async (c, ctx) => {
+export const saveAlertChannel = defineAction({ name: "alert.channel.save", schema: channelSchema, stepUp: true }, async (c, ctx) => {
   if (c.type === "EMAIL" && !c.to) throw new UserError("Destinataire requis pour un canal email.");
   const data = { type: c.type, name: c.name, config: c.type === "EMAIL" ? { to: c.to } : {} };
   const ch = c.id ? await db.alertChannel.update({ where: { id: c.id }, data }) : await db.alertChannel.create({ data });
@@ -92,7 +92,7 @@ export const saveAlertChannel = defineAction({ name: "alert.channel.save", schem
   return { id: ch.id };
 });
 
-export const deleteAlertChannel = defineAction({ name: "alert.channel.delete", schema: z.object({ id: idSchema }) }, async ({ id }, ctx) => {
+export const deleteAlertChannel = defineAction({ name: "alert.channel.delete", schema: z.object({ id: idSchema }), stepUp: true }, async ({ id }, ctx) => {
   await db.alertChannel.delete({ where: { id } });
   ctx.audit = { targetType: "alertChannel", targetId: id };
   return { ok: true };
@@ -106,7 +106,7 @@ export const testAlertChannel = defineAction({ name: "alert.channel.test", schem
 });
 
 export const saveMaintenanceWindow = defineAction(
-  { name: "maintenance.save", schema: z.object({ siteId: idSchema.optional().or(z.literal("").transform(() => undefined)), startsAt: z.string(), endsAt: z.string(), reason: z.string().trim().max(200).optional() }) },
+  { name: "maintenance.save", schema: z.object({ siteId: idSchema.optional().or(z.literal("").transform(() => undefined)), startsAt: z.string().max(30), endsAt: z.string().max(30), reason: z.string().trim().max(200).optional() }), stepUp: true },
   async ({ siteId, startsAt, endsAt, reason }, ctx) => {
     const from = localDateTimeToUtc(startsAt);
     const to = localDateTimeToUtc(endsAt);

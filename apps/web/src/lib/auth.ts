@@ -11,8 +11,10 @@ import { db } from "./db";
 
 const appUrl = new URL(env.BETTER_AUTH_URL);
 /** Endpoints Better Auth sensibles : exigent une authentification de moins de 5 minutes (step-up). */
-const STEP_UP_PATHS = ["/passkey/delete-passkey", "/passkey/update-passkey", "/two-factor/disable", "/two-factor/generate-backup-codes", "/change-password", "/revoke-other-sessions"];
-const SIGN_IN_PATHS = ["/sign-in/email", "/sign-in/passkey", "/passkey/verify-authentication", "/two-factor/verify-totp", "/two-factor/verify-backup-code"];
+const STEP_UP_PATHS = [
+  "/passkey/generate-register-options", "/passkey/verify-registration", "/passkey/register", "/two-factor/enable", "/two-factor/get-totp-uri",
+  "/passkey/delete-passkey", "/passkey/update-passkey", "/two-factor/disable", "/two-factor/generate-backup-codes", "/change-password", "/revoke-other-sessions"];
+const SIGN_IN_PATHS = ["/sign-in/email", "/sign-in/passkey", "/passkey/verify-authentication", "/passkey/authenticate", "/two-factor/verify-totp", "/two-factor/verify-backup-code"];
 
 export const auth = betterAuth({
   appName: "Cockpit",
@@ -41,6 +43,7 @@ export const auth = betterAuth({
       "/two-factor/verify-totp": { window: 5 * 60, max: 5 },
       "/two-factor/verify-backup-code": { window: 5 * 60, max: 5 },
       "/passkey/verify-authentication": { window: 60, max: 10 },
+      "/passkey/authenticate": { window: 60, max: 10 },
     },
   },
 

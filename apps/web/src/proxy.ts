@@ -24,6 +24,10 @@ export function proxy(request: NextRequest) {
   ].join("; ");
 
   const requestHeaders = new Headers(request.headers);
+  // Les valeurs de gauche sont fournies par le client (falsifiables) : on ne garde que celle ajoutée
+  // par le proxy devant l'app. Sert à la limitation de débit de Better Auth et au journal d'audit.
+  const xff = request.headers.get("x-forwarded-for");
+  if (xff) requestHeaders.set("x-forwarded-for", xff.split(",").at(-1)?.trim() ?? "");
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });

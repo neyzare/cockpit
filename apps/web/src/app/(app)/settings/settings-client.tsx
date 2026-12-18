@@ -88,8 +88,8 @@ export function PasskeyManager({ passkeys }: { passkeys: { id: string; name: str
       </ul>
       <Button onClick={async () => {
         const name = window.prompt("Nom de la passkey (ex. iPhone, YubiKey)") ?? "Passkey";
-        const r = await authClient.passkey.addPasskey({ name });
-        setMsg(r?.error ? "Ajout impossible (ré-authentifie-toi si ta session a plus de 5 min)." : "Passkey ajoutée.");
+        const r = await withStepUp(async () => (await authClient.passkey.addPasskey({ name })) ?? { error: null });
+        setMsg(r.error ? "Ajout impossible." : "Passkey ajoutée.");
         router.refresh();
       }}>Ajouter une passkey</Button>
       <form className="flex items-end gap-2" onSubmit={async (e) => {

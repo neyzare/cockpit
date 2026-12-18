@@ -25,6 +25,7 @@ export function SetupFlow({ totpEnabled }: { totpEnabled: boolean }) {
         <form className="flex flex-col gap-3" onSubmit={async (e) => {
           e.preventDefault();
           const r = await authClient.twoFactor.enable({ password: String(new FormData(e.currentTarget).get("password")) });
+          if (r.error?.message === "STEP_UP_REQUIRED") return setError("Session de plus de 5 minutes : reconnecte-toi pour activer le TOTP.");
           if (r.error || !r.data || r.data.method !== "totp") return setError("Mot de passe invalide.");
           setUri(r.data.totpURI);
           setCodes(r.data.backupCodes);
@@ -65,7 +66,7 @@ export function SetupFlow({ totpEnabled }: { totpEnabled: boolean }) {
           <p>Dernière étape : enregistre une passkey (méthode de connexion principale).</p>
           <Button variant="primary" onClick={async () => {
             const r = await authClient.passkey.addPasskey({ name: "Passkey principale" });
-            if (r?.error) return setError("Enregistrement de la passkey impossible.");
+            if (r?.error) return setError(r.error.message === "STEP_UP_REQUIRED" ? "Session de plus de 5 minutes : déconnecte-toi et reconnecte-toi (mot de passe + TOTP) pour enregistrer la passkey." : "Enregistrement de la passkey impossible.");
             router.replace("/");
             router.refresh();
           }}>Enregistrer une passkey</Button>

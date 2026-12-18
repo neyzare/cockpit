@@ -3,7 +3,7 @@ import {
   assertMonitorableUrl, backupStatus, checkSpendLimit, clientSchema, compareSemver, diffZone, diskStatus,
   domainExpiryStatus, emailTemplate, emailTemplateOps, evaluateEmailDns, gradeSecurityHeaders, inWindow,
   isForbiddenIp, lighthouseStatus, monthlyMargin, notificationDue, parseNextVersion, pointToServerOps, ramStatus,
-  recordSchema, redact, startOfMonthInZone, threeYearCostCents, tlsStatus, transition, worst, zoneHash,
+  providerSecretSchemas, recordSchema, redact, startOfMonthInZone, threeYearCostCents, tlsStatus, transition, worst, zoneHash,
   type DnsRecord,
 } from "./index.ts";
 
@@ -19,6 +19,17 @@ describe("SSRF", () => {
       "https://[::1]/", "https://localhost", "https://cockpit.tail1234.ts.net"]) {
       expect(() => assertMonitorableUrl(bad), bad).toThrow();
     }
+  });
+});
+
+describe("identifiants fournisseurs", () => {
+  const coolify = (baseUrl: string) => providerSecretSchemas.coolify.safeParse({ baseUrl, token: "t" }).success;
+  it("http:// seulement vers le tailnet", () => {
+    expect(coolify("https://coolify.example.fr")).toBe(true);
+    expect(coolify("http://100.101.1.2:8000")).toBe(true);
+    expect(coolify("http://coolify.tail1234.ts.net")).toBe(true);
+    expect(coolify("http://coolify.example.fr")).toBe(false);
+    expect(coolify("http://10.0.0.5:8000")).toBe(false);
   });
 });
 

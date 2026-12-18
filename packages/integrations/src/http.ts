@@ -138,7 +138,8 @@ export class HttpClient {
     if (!res.ok) {
       // le corps d'erreur des fournisseurs n'est jamais renvoyé tel quel (peut contenir des détails internes)
       await res.body?.cancel();
-      throw new IntegrationError(provider, "http", `HTTP ${res.status} sur ${method} ${url.pathname}`, res.status);
+      // chemin relatif sans query : la base peut contenir un jeton (Telegram) et la query une clé (PageSpeed)
+      throw new IntegrationError(provider, "http", `HTTP ${res.status} sur ${method} /${path.replace(/^\//, "").split("?")[0]}`, res.status);
     }
     const text = await res.text();
     let data: unknown = text;

@@ -3,11 +3,13 @@ import { z } from "zod";
 import { db } from "../db";
 import { requireUser } from "./session";
 
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d), "date invalide");
+
 export const auditFilterSchema = z.object({
   action: z.string().trim().max(100).optional(),
   result: z.enum(["SUCCESS", "FAILURE", "DENIED"]).optional().or(z.literal("").transform(() => undefined)),
-  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("").transform(() => undefined)),
-  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("").transform(() => undefined)),
+  from: day.optional().or(z.literal("").transform(() => undefined)),
+  to: day.optional().or(z.literal("").transform(() => undefined)),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
 });
 export type AuditFilter = z.infer<typeof auditFilterSchema>;
