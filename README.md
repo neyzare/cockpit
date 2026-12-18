@@ -126,3 +126,4 @@ Changer un mot de passe de base après le premier démarrage : `ALTER ROLE ... P
 1. Configurer les identifiants lecture, vérifier les synchros (tableau de bord : bandeau « données en cache » absent).
 2. Tester une commande de domaine et une modification DNS en dry-run.
 3. Passer `DRY_RUN=false` sur le web uniquement, redéployer.
+# cockpit
