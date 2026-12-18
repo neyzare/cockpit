@@ -24,7 +24,7 @@ jobs:
       TEST_DATABASE_URL: postgresql://cockpit_owner:owner_ci_password@127.0.0.1:5433/cockpit_test
       DATABASE_URL: postgresql://cockpit_web:web_dev_password@127.0.0.1:5433/cockpit
       BETTER_AUTH_SECRET: ci-only-secret-0123456789abcdef0123456789
-      BETTER_AUTH_URL: http://localhost:3100
+      BETTER_AUTH_URL: http://localhost:3200
       ADMIN_EMAIL_ALLOWLIST: e2e@cockpit.local
       ENCRYPTION_MASTER_KEY: Y2ktb25seS1rZXktbm90LXNlY3JldC0wMTIzNDU2Nzg= # 32 octets, CI uniquement
       ENCRYPTION_KEY_VERSION: "1"

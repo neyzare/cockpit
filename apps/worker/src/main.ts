@@ -22,5 +22,5 @@ if (missing.length) {
 
 const app = await NestFactory.create(AppModule, { logger: ["error", "warn"] });
 app.enableShutdownHooks();
-await app.listen(Number(process.env.PORT ?? 3001), process.env.HOST ?? "0.0.0.0");
-logger.info({ port: process.env.PORT ?? 3001 }, "worker démarré");
+await app.listen(Number(process.env.PORT ?? 4001), process.env.HOST ?? "0.0.0.0");
+logger.info({ port: process.env.PORT ?? 4001 }, "worker démarré");

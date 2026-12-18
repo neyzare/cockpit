@@ -20,12 +20,13 @@ docker compose up -d postgres   # Postgres 17 sur 127.0.0.1:5433 + rôles (docke
 pnpm install
 pnpm db:deploy                  # migrations (rôle propriétaire)
 pnpm cockpit:create-admin toi@example.fr   # doit figurer dans ADMIN_EMAIL_ALLOWLIST
-pnpm dev                        # web sur :3000, worker sur :3001
+pnpm dev                        # web sur http://localhost:3100, worker sur :4001
 ```
 
 À la première connexion (mot de passe), l'app impose l'enrôlement : TOTP, codes de secours, puis passkey.
 Ensuite la passkey suffit ; mot de passe + TOTP reste le secours.
 
+En dev, `BETTER_AUTH_URL=http://localhost:3100` (port fixe : Next ne se rabat pas sur un autre port si 3100 est pris, il échoue).
 Les passkeys sont liées au nom d'hôte de `BETTER_AUTH_URL` : `localhost` en dev, le nom `ts.net` en production.
 Changer ce nom invalide toutes les passkeys (il reste le secours mot de passe + TOTP).
 

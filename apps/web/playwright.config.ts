@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // E2E sur la base cockpit_test, en dry-run, contre le build de production (`next build` au préalable).
 process.loadEnvFile(new URL("../../.env", import.meta.url));
 const toTestDb = (url = "") => url.replace(/\/cockpit(\?|$)/, "/cockpit_test$1");
-const PORT = 3100;
+const PORT = 3200; // distinct du dev (3100) pour pouvoir lancer les E2E pendant pnpm dev
 
 export const e2eEnv = {
   DATABASE_URL: toTestDb(process.env.DATABASE_URL),
