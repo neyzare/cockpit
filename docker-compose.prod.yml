@@ -1,11 +1,11 @@
 # Production : docker compose -f docker-compose.prod.yml up -d --build
 # Les valeurs viennent de .env (modèle : .env.production.example), lu par Compose pour l'interpolation.
 # Aucun conteneur ne reçoit le .env entier : chacun n'a que ce dont il a besoin (le mot de passe
-# propriétaire de la base ne quitte jamais postgres et migrate). Variable obligatoire manquante = refus de démarrer.
+# propriétaire de la base ne quitte jamais postgres et migrate). Pas de `${VAR:?}` : Coolify interpole sans les secrets au build. Variable manquante = refus de démarrer (env.ts, worker main.ts, Postgres, init.sh).
 name: cockpit
 
 x-common-env: &common-env
-  ENCRYPTION_MASTER_KEY: ${ENCRYPTION_MASTER_KEY:?ENCRYPTION_MASTER_KEY manquante}
+  ENCRYPTION_MASTER_KEY: ${ENCRYPTION_MASTER_KEY:-}
   ENCRYPTION_KEY_VERSION: ${ENCRYPTION_KEY_VERSION:-1}
   ENCRYPTION_PREVIOUS_KEYS: ${ENCRYPTION_PREVIOUS_KEYS:-}
   SENTRY_DSN: ${SENTRY_DSN:-}
@@ -14,10 +14,10 @@ x-common-env: &common-env
 
 x-web-env: &web-env
   <<: *common-env
-  DATABASE_URL: postgresql://cockpit_web:${WEB_DB_PASSWORD:?WEB_DB_PASSWORD manquant}@postgres:5432/cockpit
-  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET manquant}
-  BETTER_AUTH_URL: ${BETTER_AUTH_URL:?BETTER_AUTH_URL manquante}
-  ADMIN_EMAIL_ALLOWLIST: ${ADMIN_EMAIL_ALLOWLIST:?ADMIN_EMAIL_ALLOWLIST manquante}
+  DATABASE_URL: postgresql://cockpit_web:${WEB_DB_PASSWORD:-}@postgres:5432/cockpit
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
+  BETTER_AUTH_URL: ${BETTER_AUTH_URL:-}
+  ADMIN_EMAIL_ALLOWLIST: ${ADMIN_EMAIL_ALLOWLIST:-}
   DRY_RUN: ${DRY_RUN:-true}
   MONTHLY_SPEND_LIMIT_CENTS: ${MONTHLY_SPEND_LIMIT_CENTS:-10000}
 
@@ -35,10 +35,10 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: cockpit_owner
-      POSTGRES_PASSWORD: ${OWNER_DB_PASSWORD:?OWNER_DB_PASSWORD manquant}
+      POSTGRES_PASSWORD: ${OWNER_DB_PASSWORD:-}
       POSTGRES_DB: cockpit
-      WEB_DB_PASSWORD: ${WEB_DB_PASSWORD:?WEB_DB_PASSWORD manquant}
-      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?WORKER_DB_PASSWORD manquant}
+      WEB_DB_PASSWORD: ${WEB_DB_PASSWORD:-}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:-}
     # aucun port publié : joignable seulement par web, worker et migrate
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -75,7 +75,7 @@ services:
     build: { context: ., dockerfile: docker/worker.Dockerfile }
     environment:
       <<: *common-env
-      WORKER_DATABASE_URL: postgresql://cockpit_worker:${WORKER_DB_PASSWORD:?WORKER_DB_PASSWORD manquant}@postgres:5432/cockpit
+      WORKER_DATABASE_URL: postgresql://cockpit_worker:${WORKER_DB_PASSWORD:-}@postgres:5432/cockpit
       APP_URL: ${APP_URL:-}
       HEARTBEAT_URL: ${HEARTBEAT_URL:-}
     networks: [internal, egress]
