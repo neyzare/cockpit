@@ -28,7 +28,7 @@ export const clientSchema = z.object({
   city: z.string().trim().min(1).max(100),
   country: z.string().trim().length(2).toUpperCase().default("FR"),
   notes: optional(z.string().max(5000)),
-  status: z.enum(["PROSPECT", "ACTIVE", "SUSPENDED", "TERMINATED"]).default("PROSPECT"),
+  status: z.enum(["PERSONAL", "PROSPECT", "ACTIVE", "SUSPENDED", "TERMINATED"]).default("PROSPECT"),
   emailProvider: z.enum(["NONE", "OVH", "ZOHO", "GOOGLE"]).default("NONE"),
 });
 export type ClientInput = z.infer<typeof clientSchema>;

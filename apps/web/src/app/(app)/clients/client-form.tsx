@@ -28,7 +28,7 @@ export function ClientForm({ client }: { client?: Client }) {
         <Field label="Pays" name="country" defaultValue={v("country") ?? "FR"} maxLength={2} />
       </div>
       <Select label="Statut" name="status" defaultValue={v("status") ?? "PROSPECT"}>
-        <option value="PROSPECT">Prospect</option><option value="ACTIVE">Actif</option><option value="SUSPENDED">Suspendu</option><option value="TERMINATED">Résilié</option>
+        <option value="PERSONAL">Personnel (à moi)</option><option value="PROSPECT">Prospect</option><option value="ACTIVE">Actif</option><option value="SUSPENDED">Suspendu</option><option value="TERMINATED">Résilié</option>
       </Select>
       <Select label="Messagerie" name="emailProvider" defaultValue={v("emailProvider") ?? "NONE"}>
         <option value="NONE">Aucune</option><option value="OVH">OVHcloud</option><option value="ZOHO">Zoho</option><option value="GOOGLE">Google Workspace</option>

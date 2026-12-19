@@ -119,6 +119,7 @@ model RateLimit {
 // ───────────── Métier ─────────────
 
 enum ClientStatus {
+  PERSONAL
   PROSPECT
   ACTIVE
   SUSPENDED

@@ -6,7 +6,7 @@ import { requirePageUser } from "@/lib/dal/session";
 
 export const metadata = { title: "Clients" };
 const STATUS: Record<string, [string, "ok" | "warn" | "muted" | "crit"]> = {
-  PROSPECT: ["Prospect", "muted"], ACTIVE: ["Actif", "ok"], SUSPENDED: ["Suspendu", "warn"], TERMINATED: ["Résilié", "crit"],
+  PERSONAL: ["Personnel", "ok"], PROSPECT: ["Prospect", "muted"], ACTIVE: ["Actif", "ok"], SUSPENDED: ["Suspendu", "warn"], TERMINATED: ["Résilié", "crit"],
 };
 
 export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
