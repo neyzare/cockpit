@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { daysUntil, domainExpiryStatus } from "@cockpit/core";
 import { loadThresholds } from "@cockpit/db";
-import { requestSync } from "@/actions/domains";
-import { ActionButton } from "@/components/forms";
-import { Badge, ButtonLink, Card, Empty, PageHeader, StatusDot, fmtAgo, fmtDate } from "@/components/ui";
+import { addExternalDomain, requestSync } from "@/actions/domains";
+import { ActionButton, ActionForm } from "@/components/forms";
+import { Badge, ButtonLink, Card, Empty, Field, PageHeader, StatusDot, fmtAgo, fmtDate } from "@/components/ui";
 import { db } from "@/lib/db";
 import { listDomains, ownerMatches } from "@/lib/dal/domains";
 import { requirePageUser } from "@/lib/dal/session";
@@ -22,8 +22,13 @@ export default async function DomainsPage() {
         <ButtonLink href="/domains/orders">Commandes</ButtonLink>
         <ButtonLink href="/domains/search" variant="primary">Rechercher / acheter</ButtonLink>
       </>} />
+      <Card title="Ajouter un domaine d'un autre registrar (IONOS...)" className="mb-4">
+        <ActionForm action={addExternalDomain} submit="Ajouter" success="Domaine ajouté." className="flex items-end gap-3">
+          <Field label="Nom de domaine" name="domain" placeholder="exemple.fr" required />
+        </ActionForm>
+      </Card>
       <Card>
-        {domains.length === 0 ? <Empty>Aucun domaine. Configure OVH dans les réglages puis lance une synchro.</Empty> : (
+        {domains.length === 0 ? <Empty>Aucun domaine. Ajoute-en un ci-dessus, ou configure OVH dans les réglages puis lance une synchro.</Empty> : (
           <table>
             <thead><tr><th></th><th>Domaine</th><th>Client</th><th>Titulaire</th><th>Expiration</th><th>Renouv. auto</th><th>DNSSEC</th><th>Verrou</th><th>Registrar</th></tr></thead>
             <tbody>

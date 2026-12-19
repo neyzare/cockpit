@@ -16,6 +16,14 @@ export const requestSync = defineAction({ name: "sync.request", schema: z.object
   return { queued: true };
 });
 
+/** Domaine chez un autre registrar (IONOS...) : saisi à la main, expiration suivie par RDAP, DNS gérés hors cockpit. */
+export const addExternalDomain = defineAction({ name: "domain.add_external", schema: z.object({ domain: domainNameSchema }) }, async ({ domain }, ctx) => {
+  if (await db.domain.findUnique({ where: { name: domain } })) throw new UserError("Ce domaine est déjà géré.");
+  const row = await db.domain.create({ data: { name: domain, registrar: "OTHER" } });
+  ctx.audit = { targetType: "domain", targetId: row.id, after: { domain } };
+  return { id: row.id };
+});
+
 async function existingDomain(name: string) {
   const d = await db.domain.findUnique({ where: { name } });
   if (!d) throw new UserError("Domaine inconnu du cockpit.");

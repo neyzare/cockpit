@@ -119,6 +119,18 @@ test.describe.serial("parcours authentifié (dry-run)", () => {
     await expect(page.getByText("Simulé (dry-run) : rien n'a été envoyé à OVH.")).toBeVisible();
   });
 
+  test("domaine d'un autre registrar : ajouté à la main, DNS non éditables", async () => {
+    await page.goto("/domains");
+    await page.getByLabel("Nom de domaine").fill("Exemple-Ionos.fr");
+    await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+    await expect(page.getByText("Domaine ajouté.")).toBeVisible();
+    await expect(page.getByRole("row", { name: /exemple-ionos\.fr.*OTHER/ })).toBeVisible();
+    await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+    await expect(page.getByText("Ce domaine est déjà géré.")).toBeVisible();
+    await page.goto("/domains/exemple-ionos.fr");
+    await expect(page.getByText("Zone DNS gérée hors OVH")).toBeVisible();
+  });
+
   test("seuils d'alerte : incohérence refusée, valeur valide enregistrée", async () => {
     await page.goto("/settings?tab=thresholds");
     const warn = page.getByLabel("Certificat TLS : avertissement (jours restants)");
