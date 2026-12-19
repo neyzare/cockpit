@@ -84,6 +84,8 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 # 4. Premier compte (email présent dans ADMIN_EMAIL_ALLOWLIST, mot de passe demandé masqué)
 docker compose -f docker-compose.prod.yml run --rm admin toi@example.fr
+#    Avec Coolify (qui ne construit pas le service admin), sur le serveur :
+#    curl -fsSL https://raw.githubusercontent.com/neyzare/cockpit/main/docker/create-admin.sh -o /tmp/ca.sh && bash /tmp/ca.sh toi@example.fr
 
 # 5. Exposition au tailnet uniquement (HTTPS, certificat géré par Tailscale)
 sudo tailscale serve --bg --https=443 http://127.0.0.1:3000
@@ -96,13 +98,14 @@ Mise à jour : `git pull && docker compose -f docker-compose.prod.yml up -d --bu
 
 ### Base de données
 
-Trois rôles : `cockpit_owner` (migrations uniquement), `cockpit_web`, `cockpit_worker`. Ils sont créés au premier
-démarrage du volume par `docker/postgres/init.sh` avec les mots de passe du `.env`. Postgres n'a aucun port publié et
+Trois rôles : `cockpit_owner` (migrations uniquement), `cockpit_web`, `cockpit_worker`. En production, le service
+`migrate` les crée ou réaligne leurs mots de passe sur le `.env` à chaque déploiement (`packages/db/scripts/ensure-roles.mjs`) ;
+en dev et en CI, c'est `docker/postgres/init.sh`. Postgres n'a aucun port publié et
 vit sur un réseau Docker sans accès Internet. Les migrations appliquent les droits fins : journal d'audit en ajout seul
 (triggers, même pour le propriétaire), RLS sur les identifiants, worker sans accès aux tables d'authentification.
 
-Changer un mot de passe de base après le premier démarrage : `ALTER ROLE ... PASSWORD` dans Postgres **et** dans `.env`
-(le script d'init ne repasse pas sur un volume existant).
+Changer le mot de passe de `cockpit_web` ou `cockpit_worker` : le modifier dans `.env` puis redéployer. Celui de
+`cockpit_owner` : `ALTER ROLE cockpit_owner PASSWORD ...` dans Postgres **et** dans `.env` (Postgres ne le lit qu'à la création du volume).
 
 ### Sauvegardes et restauration
 

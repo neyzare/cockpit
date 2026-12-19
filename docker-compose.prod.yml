@@ -1,7 +1,7 @@
 # Production : docker compose -f docker-compose.prod.yml up -d --build
 # Les valeurs viennent de .env (modèle : .env.production.example), lu par Compose pour l'interpolation.
 # Aucun conteneur ne reçoit le .env entier : chacun n'a que ce dont il a besoin (le mot de passe
-# propriétaire de la base ne quitte jamais postgres et migrate). Pas de `${VAR:?}` : Coolify interpole sans les secrets au build. Variable manquante = refus de démarrer (env.ts, worker main.ts, Postgres, init.sh).
+# propriétaire de la base ne quitte jamais postgres et migrate). Pas de `${VAR:?}` : Coolify interpole sans les secrets au build. Variable manquante = refus de démarrer (env.ts, worker main.ts, Postgres, ensure-roles.mjs).
 name: cockpit
 
 x-common-env: &common-env
@@ -31,14 +31,12 @@ x-app: &app
 
 services:
   postgres:
-    build: { context: ., dockerfile: docker/postgres.Dockerfile }
+    image: postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: cockpit_owner
       POSTGRES_PASSWORD: ${OWNER_DB_PASSWORD:-}
       POSTGRES_DB: cockpit
-      WEB_DB_PASSWORD: ${WEB_DB_PASSWORD:-}
-      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:-}
     # aucun port publié : joignable seulement par web, worker et migrate
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -49,14 +47,17 @@ services:
     security_opt: ["no-new-privileges:true"]
     networks: [internal]
 
-  # Applique les migrations (rôle propriétaire) puis s'arrête ; web et worker attendent qu'il ait réussi.
+  # Crée ou réaligne les rôles web/worker (ensure-roles.mjs), applique les migrations (rôle propriétaire) puis s'arrête.
+  # Rejoué à chaque déploiement, donc pas de script d'init Postgres en production. web et worker attendent sa réussite.
   migrate:
     build: { context: ., dockerfile: docker/worker.Dockerfile, target: build } # seule étape avec la CLI prisma
     working_dir: /repo/packages/db
-    command: ["node_modules/.bin/prisma", "migrate", "deploy"]
+    command: ["sh", "-c", "node scripts/ensure-roles.mjs && node_modules/.bin/prisma migrate deploy"]
     restart: "no" # explicite : Coolify ajoute sinon unless-stopped, migrate redémarre en boucle et web/worker attendent indéfiniment
     environment:
-      MIGRATE_DATABASE_URL: postgresql://cockpit_owner:${OWNER_DB_PASSWORD}@postgres:5432/cockpit
+      MIGRATE_DATABASE_URL: postgresql://cockpit_owner:${OWNER_DB_PASSWORD:-}@postgres:5432/cockpit
+      WEB_DB_PASSWORD: ${WEB_DB_PASSWORD:-}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:-}
     depends_on: { postgres: { condition: service_healthy } }
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
