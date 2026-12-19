@@ -18,6 +18,7 @@ export function NewSiteForm({ clients, domains, servers, defaultClientId }: {
   const [serverId, setServerId] = useState(servers.find((s) => s.role === "CLIENTS")?.id ?? servers[0]?.id ?? "");
   const apps = useAction(listCoolifyApps, { refresh: false });
   const server = servers.find((s) => s.id === serverId);
+  const freeDomains = domains.filter((d) => !d.clientId || d.clientId === clientId);
 
   return (
     <ActionForm action={createSite} submit={mode === "new" ? "Créer et déployer" : "Rattacher"} extra={{ mode }}
@@ -27,13 +28,16 @@ export function NewSiteForm({ clients, domains, servers, defaultClientId }: {
         <label className="flex items-center gap-2"><input type="radio" checked={mode === "link"} onChange={() => { setMode("link"); void apps.run({}); }} /> Rattacher une app Coolify existante</label>
       </div>
       <Field label="Nom du site" name="name" required />
-      <Select label="Client" name="clientId" value={clientId} onChange={(e) => setClientId(e.target.value)}>
+      <Select label="Client" name="clientId" required value={clientId} onChange={(e) => setClientId(e.target.value)}>
+        {clients.length === 0 && <option value="">Aucun client : crée-en un d&apos;abord</option>}
         {clients.map((c) => <option key={c.id} value={c.id}>{c.legalName}</option>)}
       </Select>
-      <Select label="Domaine" name="domainId">
-        {domains.filter((d) => !d.clientId || d.clientId === clientId).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+      <Select label="Domaine" name="domainId" required>
+        {freeDomains.length === 0 && <option value="">Aucun domaine libre pour ce client : ajoute-le d&apos;abord</option>}
+        {freeDomains.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
       </Select>
-      <Select label="Serveur" name="serverId" value={serverId} onChange={(e) => setServerId(e.target.value)}>
+      <Select label="Serveur" name="serverId" required value={serverId} onChange={(e) => setServerId(e.target.value)}>
+        {servers.length === 0 && <option value="">Aucun serveur : lance une synchronisation d&apos;abord</option>}
         {servers.map((s) => <option key={s.id} value={s.id}>{s.name}{s.role !== "CLIENTS" ? " (non « clients »)" : ""}</option>)}
       </Select>
       {server && server.role !== "CLIENTS" && <div className="col-span-2"><Alert>Ce serveur n&apos;est pas étiqueté « clients » : les sites clients doivent être sur le VPS dédié.</Alert></div>}
