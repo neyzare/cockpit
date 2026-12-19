@@ -54,6 +54,7 @@ services:
     build: { context: ., dockerfile: docker/worker.Dockerfile, target: build } # seule étape avec la CLI prisma
     working_dir: /repo/packages/db
     command: ["node_modules/.bin/prisma", "migrate", "deploy"]
+    restart: "no" # explicite : Coolify ajoute sinon unless-stopped, migrate redémarre en boucle et web/worker attendent indéfiniment
     environment:
       MIGRATE_DATABASE_URL: postgresql://cockpit_owner:${OWNER_DB_PASSWORD}@postgres:5432/cockpit
     depends_on: { postgres: { condition: service_healthy } }
