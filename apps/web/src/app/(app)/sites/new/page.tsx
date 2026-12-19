@@ -9,7 +9,7 @@ export default async function NewSitePage({ searchParams }: { searchParams: Prom
   await requirePageUser();
   const { clientId } = await searchParams;
   const [clients, domains, servers] = await Promise.all([
-    db.client.findMany({ where: { status: { not: "TERMINATED" } }, orderBy: { legalName: "asc" }, select: { id: true, legalName: true } }),
+    db.client.findMany({ where: { status: { not: "TERMINATED" } }, orderBy: { legalName: "asc" }, select: { id: true, legalName: true, status: true } }),
     db.domain.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, clientId: true } }),
     db.server.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, role: true, coolifyServerUuid: true } }),
   ]);

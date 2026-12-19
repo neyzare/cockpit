@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createSite, listCoolifyApps } from "@/actions/sites";
@@ -7,12 +8,13 @@ import { ActionMessage, useAction } from "@/components/use-action";
 import { Alert, Button, Field, Select } from "@/components/ui";
 
 export function NewSiteForm({ clients, domains, servers, defaultClientId }: {
-  clients: { id: string; legalName: string }[];
+  clients: { id: string; legalName: string; status: string }[];
   domains: { id: string; name: string; clientId: string | null }[];
   servers: { id: string; name: string; role: string | null; coolifyServerUuid: string | null }[];
   defaultClientId?: string;
 }) {
   const router = useRouter();
+  clients = [...clients].sort((a, b) => Number(b.status === "PERSONAL") - Number(a.status === "PERSONAL"));
   const [mode, setMode] = useState<"new" | "link">("new");
   const [clientId, setClientId] = useState(defaultClientId ?? clients[0]?.id ?? "");
   const [serverId, setServerId] = useState(servers.find((s) => s.role === "CLIENTS")?.id ?? servers[0]?.id ?? "");
@@ -30,8 +32,9 @@ export function NewSiteForm({ clients, domains, servers, defaultClientId }: {
       <Field label="Nom du site" name="name" required />
       <Select label="Client" name="clientId" required value={clientId} onChange={(e) => setClientId(e.target.value)}>
         {clients.length === 0 && <option value="">Aucun client : crée-en un d&apos;abord</option>}
-        {clients.map((c) => <option key={c.id} value={c.id}>{c.legalName}</option>)}
+        {clients.map((c) => <option key={c.id} value={c.id}>{c.status === "PERSONAL" ? `Personnel (à moi) : ${c.legalName}` : c.legalName}</option>)}
       </Select>
+      {!clients.some((c) => c.status === "PERSONAL") && <p className="col-span-2 text-xs text-muted">Site à toi ? <Link href="/clients/new?status=PERSONAL" className="underline">Crée ta fiche personnelle</Link> puis choisis-la comme client.</p>}
       <Select label="Domaine" name="domainId" required>
         {freeDomains.length === 0 && <option value="">Aucun domaine libre pour ce client : ajoute-le d&apos;abord</option>}
         {freeDomains.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
